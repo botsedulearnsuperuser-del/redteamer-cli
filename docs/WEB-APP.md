@@ -27,13 +27,15 @@ Set these in the hosting dashboard (for example Vercel > Project > Settings > En
 | Name | Required | What it does |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | For AI analysis | Google AI Studio API key. Without it, the analyze route returns `503` with a setup message and the page shows a hint |
-| `GEMINI_MODEL` | No | Model name. Default: `gemini-2.5-flash` |
+| `GEMINI_MODEL` | No | Model name. Default: `gemini-3.5-flash-lite`. Current models: `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-3.1-flash-lite` |
 
 `GOOGLE_API_KEY` is used as a fallback when `GEMINI_API_KEY` is not set.
 
 Get a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). After you add the key, redeploy or restart the server.
 
 Do not put the key in a `NEXT_PUBLIC_` variable or in a file that is committed to git.
+
+If `GEMINI_MODEL` is not set or the model is not found, the app tries these models in order: `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`.
 
 ## Analyze route
 
