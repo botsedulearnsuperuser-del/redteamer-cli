@@ -1,0 +1,42 @@
+{
+  "name": "redteamer",
+  "version": "0.1.0",
+  "description": "Local metadata-only security audit for Vibe Coded apps. Scans your project on your machine and writes redteamer-report.json.",
+  "license": "MIT",
+  "author": "Tlhalefang Ntshilane <botsedulearnsuperuser@gmail.com>",
+  "homepage": "https://github.com/botsedulearnsuperuser-del/redteamer-cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/botsedulearnsuperuser-del/redteamer-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/botsedulearnsuperuser-del/redteamer-cli/issues"
+  },
+  "type": "module",
+  "bin": {
+    "redteamer": "bin/redteamer.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "audit": "node bin/redteamer.js audit"
+  },
+  "keywords": [
+    "security",
+    "audit",
+    "vibe-coding",
+    "supabase",
+    "rls",
+    "cli",
+    "redteamer"
+  ]
+}
