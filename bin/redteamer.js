@@ -38,7 +38,7 @@ Next step:
   so the web app can show fix prompts and AI analysis.
 
 Privacy:
-  The report holds metadata only: file paths, issue titles, short summaries,
+  Metadata only: the report holds file paths, issue titles, short summaries,
   categories and severity. It never holds source code, secret values or env values.
 `;
 
