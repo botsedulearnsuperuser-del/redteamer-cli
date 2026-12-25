@@ -65,12 +65,44 @@ Scans code files.
 | `cors-wildcard` | Medium | `Access-Control-Allow-Origin` set to `*`, `origin: "*"` or an empty `cors()` call. The finding names the line | Allow only your own domains |
 | `plain-http` | Low | An `http://` link that is not `localhost` or `127.0.0.1`. The finding names the line | Use `https://` for every link and API call |
 
+## Deep checks
+
+These checks run after the base rules. They use the same metadata-only format and never copy a code line, secret value or URL.
+
+| Rule | Severity | What triggers it | How to fix it |
+| --- | --- | --- | --- |
+| `deep-secret` | Critical | Extra key shapes (Slack, SendGrid, Anthropic, OpenAI project, Twilio, Azure, Google service account) or a hardcoded password, secret or token literal. The finding names the key type and line | Move the value to a server-only env variable, rotate it and check git history |
+| `token-in-web-storage` | Medium | `localStorage` or `sessionStorage` stores a token, JWT, session or auth value. The finding names the line | Prefer an httpOnly, secure, SameSite cookie set by the server |
+| `weak-hash` | High for MD5, Medium for SHA-1 | `createHash('md5')` or `createHash('sha1')`. The finding names the line | Use bcrypt, scrypt or argon2 for passwords and SHA-256 or better for integrity |
+| `weak-random` | High | `Math.random()` builds a token, secret, password, OTP, session or code. The finding names the line | Use `crypto.randomBytes` or `crypto.randomUUID` |
+| `jwt-weak-verify` | High | `alg: none`, `ignoreExpiration: true` or `jwt.decode(`. The finding names the line | Verify the signature with an allowed algorithm list and check `exp` and `aud` |
+| `server-action-no-auth` | High | A `"use server"` file touches data and has no common server-side auth check. The finding names the file and line | Check the session on the server and confirm the record owner |
+| `command-injection` | Critical | `exec`, `execSync`, `spawn`, `spawnSync` or `execFile` receives request input. The finding names the route and line | Remove the call or use a fixed command with an allow-list of safe argument values |
+| `path-traversal` | High | `readFile`, `sendFile`, `createReadStream` or `writeFile` receives request input. The finding names the route and line | Map ids to fixed file names, reject `..` and `/`, and keep files outside the web root |
+| `ssrf` | High | `fetch` receives request input or a request URL. The finding names the route and line | Allow only https URLs on an allow-list and block private IP ranges and redirects |
+| `unsafe-deserialization` | High | `node-serialize`, `unserialize`, `yaml.load` or `YAML.load`. The finding names the line | Use `JSON.parse` or a safe YAML parser |
+| `mass-assignment` | High | `.insert`, `.update` or `.upsert` receives the whole request body. The finding names the route and line | Pick allowed fields by name and validate each value |
+| `raw-sql` | High | `.raw(`, `$queryRawUnsafe` or `$executeRawUnsafe`. The finding names the route and line | Pass values as placeholders, never joined text |
+| `nosql-injection` | High | `$where` or `$ne` takes request data. The finding names the route and line | Cast inputs to plain strings or numbers and reject objects in filters |
+| `prototype-pollution` | Medium | `merge` or `defaultsDeep` merges request data, or `Object.assign` merges a request body. The finding names the line | Pick known keys by hand or use a safe schema parser |
+| `upload-no-limits` | Medium | A route reads `formData()` with no file size or type guard. The finding names the route and line | Limit size, allow safe MIME types, use a private bucket and serve with a safe Content-Type |
+| `error-detail-leak` | Medium | An API response returns `error.message` or `error.stack`. The finding names the route and line | Return a short generic message with a request id and log details on the server only |
+| `csrf-missing` | Medium | A POST, PUT, PATCH or DELETE route uses cookies or a session with no CSRF token, Origin or Referer check. The finding names the route and line | Check Origin or Referer and keep SameSite=Lax or Strict on the session cookie |
+| `grant-all` | High for authenticated or anon, Critical for public | `grant all ... to anon`, `authenticated` or `public`. The finding names the role and line | Grant only the operations each role needs and keep RLS on |
+| `storage-policy-true` | High | A storage policy uses `using (true)`. The finding names the policy and line | Restrict by bucket and compare the folder name with `auth.uid()` |
+| `public-bucket` | High | A storage bucket is set to public. The finding names the line | Keep private files in a private bucket and use signed URLs |
+| `security-definer-search-path` | Medium | `security definer` with no `set search_path`. The finding names the line | Add `set search_path = public, pg_temp` and check `auth.uid()` |
+| `rls-policy-gaps` | Medium | A table has RLS on and some policies, but no policy covers select, insert, update and delete. The finding names the table and line | Add owner-based policies for the missing operations |
+| `xss-unsanitized` | High | `dangerouslySetInnerHTML` with no sanitizer in the file. The finding names the line | Clean HTML with DOMPurify or render plain text |
+| `tabnabbing` | Low | `target="_blank"` with no `rel="noopener"` or `noreferrer`. The finding names the line | Add `rel="noopener noreferrer"` |
+| `security-headers-missing` | Medium | A Next.js or API project has no CSP, HSTS, nosniff, referrer policy or frame header in scanned code. The finding names the config or entry file | Add headers in `next.config.ts` `headers()` or middleware and test with `curl -I` |
+
 ## Not checked
 
 - Live database state, RLS enabled in a dashboard, or grants
 - Auth flows at runtime, CSRF tokens or session storage at runtime
 - Dependency vulnerabilities
-- Security headers, TLS or hosting settings
+- Live TLS or hosting settings (the scanner only checks for security headers in code and config)
 - Code that runs outside the scanned folder
 - Minified files, lock files and `.env` files
 
