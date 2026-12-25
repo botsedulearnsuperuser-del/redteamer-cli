@@ -107,7 +107,7 @@ test("audit writes a metadata-only report accepted by the web validator rules", 
     assert.ok(!raw.includes(fakeKey), "secret value must not appear in the report");
     assert.ok(!raw.includes("dangerouslySetInnerHTML"), "code must not appear in the report");
     assert.ok(!raw.includes("example.com"), "full URL must not appear in the report");
-    assert.ok(!raw.includes("```"));
+    assert.ok(!raw.includes(String.fromCharCode(96).repeat(3)));
 
     const report = JSON.parse(raw);
     assert.deepEqual(Object.keys(report).sort(), ["findings", "generatedAt", "projectStack"]);
@@ -140,8 +140,9 @@ test("audit writes a metadata-only report accepted by the web validator rules", 
     }
 
     const titles = report.findings.map((f) => f.issueTitle);
-    assert.ok(titles.some((t) => t.includes("Row Level Security is off on invoices")));
+    assert.ok(titles.some((t) => t.includes("Row Level Security is off on invoices (line 1)")));
     assert.ok(titles.some((t) => t.includes("allows every user")));
+    assert.ok(titles.some((t) => t.includes("open_profiles") && t.includes("(line 8)")));
     assert.ok(titles.some((t) => t.includes("Public environment prefix") || t.includes("public environment prefix")));
     assert.ok(titles.some((t) => t.includes("API route may not check the signed-in user")));
     assert.ok(titles.some((t) => t.includes("rate limit")));
@@ -210,6 +211,70 @@ test("options: --stack, --out, --version, --help and bad input", async () => {
 
     const missing = await runCli(["audit", path.join(dir, "does-not-exist")], dir);
     assert.equal(missing.code, 1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("deep checks pinpoint exact locations, routes, policies and missing guards", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "redteamer-deep-"));
+  try {
+    await mkdir(path.join(dir, "supabase", "migrations"), { recursive: true });
+    await mkdir(path.join(dir, "app", "api", "webhooks", "stripe"), { recursive: true });
+    await mkdir(path.join(dir, "app", "api", "notes", "[id]"), { recursive: true });
+    await mkdir(path.join(dir, "src", "lib"), { recursive: true });
+
+    await writeFile(
+      path.join(dir, "supabase", "migrations", "002.sql"),
+      [
+        "create table public.notes (id uuid primary key, user_id uuid);",
+        "alter table public.notes enable row level security;",
+        "create table public.logs (id uuid primary key, user_id uuid);",
+        "alter table public.logs enable row level security;",
+        'create policy "open notes" on public.notes using (auth.uid() = user_id);',
+      ].join("\n"),
+    );
+
+    await writeFile(
+      path.join(dir, "app", "api", "webhooks", "stripe", "route.ts"),
+      'export async function POST(req: Request) { const event = await req.json(); return Response.json({ ok: event.id }); }\n',
+    );
+
+    await writeFile(
+      path.join(dir, "app", "api", "notes", "[id]", "route.ts"),
+      'import { getUser } from "@/lib/auth";\nexport async function GET(req: Request, { params }: { params: { id: string } }) { const user = await getUser(req); return Response.json(await db.from("notes").select("*").eq("id", params.id)); }\n',
+    );
+
+    await writeFile(
+      path.join(dir, "app", "api", "notes", "route.ts"),
+      "export async function POST(req: Request) { const body = await req.json(); return Response.json({ ok: true, title: body.title }); }\n",
+    );
+
+    await writeFile(
+      path.join(dir, "src", "lib", "session.ts"),
+      "export const cookieOptions = { httpOnly: false, secure: false };\n",
+    );
+
+    await writeFile(
+      path.join(dir, "src", "lib", "redirect.ts"),
+      'export function go(req: Request) { return Response.redirect(new URL(req.nextUrl.searchParams.get("next") ?? "/", req.url)); }\n',
+    );
+
+    const res = await runCli(["audit"], dir);
+    assert.equal(res.code, 0, res.stderr);
+    const report = JSON.parse(await readFile(path.join(dir, "redteamer-report.json"), "utf8"));
+    const titles = report.findings.map((f) => f.issueTitle);
+
+    assert.ok(titles.some((t) => t.includes("RLS is on for logs but the table has no policy (line 3)")));
+    assert.ok(titles.some((t) => t.includes("Webhook route may not verify the request signature") && t.includes("POST /api/webhooks/stripe") && t.includes("line 1")));
+    assert.ok(titles.some((t) => t.includes("API route may not check the record owner") && t.includes("GET /api/notes/[id]") && t.includes("line 2")));
+    assert.ok(titles.some((t) => t.includes("API route reads JSON without input validation") && t.includes("POST /api/notes") && t.includes("line 1")));
+    assert.ok(titles.some((t) => t.includes("Session cookie flag httpOnly is turned off (line 1)")));
+    assert.ok(titles.some((t) => t.includes("Redirect target comes from request input (line 1)")));
+
+    // The terminal summary shows the exact problem text, not only the title.
+    assert.match(res.stdout, /line 3/);
+    assert.match(res.stdout, /no CREATE POLICY/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

@@ -8,16 +8,16 @@ Use the report with the RedTeamer web app to get copy-ready fix prompts for Curs
 
 ## Quick start
 
-```bash
+~~~bash
 cd your-project
 npx redteamer audit
-```
+~~~
 
 If the npm package is not published yet, run it straight from GitHub:
 
-```bash
+~~~bash
 npx github:botsedulearnsuperuser-del/redteamer-cli audit
-```
+~~~
 
 The CLI writes `redteamer-report.json` in your project folder and prints a summary.
 
@@ -27,21 +27,21 @@ Then open [redteamer.vercel.app/local-audit](https://redteamer.vercel.app/local-
 
 | Category | Examples |
 | --- | --- |
-| RLS | Tables in SQL files without `enable row level security`; policies that use `using (true)` |
-| Secrets | Hardcoded API keys or tokens; secret-like `NEXT_PUBLIC_`, `VITE_` or `REACT_APP_` names; server key names in browser components |
-| Auth | API routes that touch data but have no server-side sign-in check |
-| API | Login or signup routes with no rate limit; SQL built with text joins; `eval`; raw HTML injection |
+| RLS | Tables in SQL files without `enable row level security`; tables with RLS on but no policy; policies that use `using (true)`; RLS turned off again |
+| Secrets | Hardcoded API keys or tokens with line numbers; secret-like `NEXT_PUBLIC_`, `VITE_` or `REACT_APP_` names; server key names in browser components |
+| Auth | API routes that touch data but have no server-side sign-in check; dynamic routes with no owner check; webhooks with no signature check; cookies with `secure` or `httpOnly` turned off |
+| API | Login or signup routes with no rate limit; write routes that read JSON with no schema check; SQL built with text joins; `eval`; raw HTML injection; redirects that take request input |
 | Config | CORS wildcards; plain `http://` links |
 
 Every rule is listed in [docs/RULES.md](docs/RULES.md).
 
-These are fast pattern checks. They are a first pass, not a full security audit. Always read each fix before you ship it.
+Each finding names the exact file, line number, table, policy, route, environment variable or cookie flag where possible, and the scanner prints the full problem note in the terminal. The report stays metadata only: it never holds source code, secret values or full URLs. These are fast pattern checks, not a full security audit. Always read each fix before you ship it.
 
 ## Report format
 
 `redteamer-report.json` holds metadata only:
 
-```json
+~~~json
 {
   "projectStack": "Next.js · Supabase",
   "generatedAt": "2026-12-24T05:31:08.401Z",
@@ -56,7 +56,7 @@ These are fast pattern checks. They are a first pass, not a full security audit.
     }
   ]
 }
-```
+~~~
 
 The report has no source code lines, no secret values and no env values. See [docs/REPORT-FORMAT.md](docs/REPORT-FORMAT.md) for the full schema and limits.
 
@@ -75,9 +75,9 @@ Exit codes: `0` = scan done (and no severity gate hit), `1` = bad input or error
 
 Example for CI:
 
-```bash
+~~~bash
 npx redteamer audit . --fail-on high
-```
+~~~
 
 ## What folders are skipped
 
@@ -91,7 +91,7 @@ It scans code files with these endings: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.
 2. Open [redteamer.vercel.app/local-audit](https://redteamer.vercel.app/local-audit).
 3. Drop `redteamer-report.json` on the page or paste the JSON.
 4. Press **Validate and Analyze**. The app validates the file again on the server and saves it to your workspace when you are signed in.
-5. The app shows fix prompts for your AI builder. If the server has `GEMINI_API_KEY`, it also shows an AI analysis with a risk level, top priorities and a note per finding.
+5. The app shows one combined fix prompt for all findings. You can copy it, download it as a `.md` file or save it as a PDF. The prompt lists every problem found and gives exact fix steps for your AI builder. If the server has `GEMINI_API_KEY`, the app also shows an AI analysis with a risk level, top priorities and a note per finding.
 
 Details for the web app setup are in [docs/WEB-APP.md](docs/WEB-APP.md).
 
@@ -113,21 +113,21 @@ Details for the web app setup are in [docs/WEB-APP.md](docs/WEB-APP.md).
 
 Requires Node.js 18 or newer. The CLI has no runtime dependencies.
 
-```bash
+~~~bash
 git clone https://github.com/botsedulearnsuperuser-del/redteamer-cli.git
 cd redteamer-cli
 npm test
 node bin/redteamer.js audit /path/to/your-app
-```
+~~~
 
 ### Publish to npm (maintainers)
 
 The package name is `redteamer`, so `npx redteamer audit` works after it is on npm.
 
-```bash
+~~~bash
 npm login
 npm publish --access public
-```
+~~~
 
 Check the package contents first with `npm pack --dry-run`.
 
