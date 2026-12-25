@@ -35,7 +35,7 @@ Examples:
 
 Next step:
   Import redteamer-report.json at ${WEB_APP}
-  so the web app can show fix prompts and AI analysis.
+  so the web app can show one fix prompt for all findings and AI analysis.
 
 Privacy:
   Metadata only: the report holds file paths, issue titles, short summaries,
@@ -146,6 +146,7 @@ async function run() {
     for (const f of report.findings) {
       lines.push(`  [${f.severity}] ${f.category} - ${f.filePath}`);
       lines.push(`      ${f.issueTitle}`);
+      lines.push(`      ${f.summary}`);
     }
   }
   lines.push("");
