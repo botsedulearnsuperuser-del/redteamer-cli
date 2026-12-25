@@ -10,14 +10,10 @@ Use the report with the RedTeamer web app to get copy-ready fix prompts for Curs
 
 ~~~bash
 cd your-project
-npx redteamer audit
+npx --yes github:botsedulearnsuperuser-del/redteamer-cli audit
 ~~~
 
-If the npm package is not published yet, run it straight from GitHub:
-
-~~~bash
-npx github:botsedulearnsuperuser-del/redteamer-cli audit
-~~~
+If the npm package is published, `npx redteamer audit` also works.
 
 The CLI writes `redteamer-report.json` in your project folder and prints a summary.
 
@@ -31,7 +27,8 @@ Then open [redteamer.vercel.app/local-audit](https://redteamer.vercel.app/local-
 | Secrets | Hardcoded API keys or tokens with line numbers; secret-like `NEXT_PUBLIC_`, `VITE_` or `REACT_APP_` names; server key names in browser components |
 | Auth | API routes that touch data but have no server-side sign-in check; dynamic routes with no owner check; webhooks with no signature check; cookies with `secure` or `httpOnly` turned off |
 | API | Login or signup routes with no rate limit; write routes that read JSON with no schema check; SQL built with text joins; `eval`; raw HTML injection; redirects that take request input |
-| Config | CORS wildcards; plain `http://` links |
+| Config | CORS wildcards; plain `http://` links; missing security headers |
+| Deep threats | Hardcoded passwords and more key types; tokens in browser storage; weak hashes and weak random; JWT none or decode without verify; server actions with no auth; missing CSRF checks; command injection; path traversal; SSRF; unsafe deserialization; mass assignment; raw SQL; NoSQL injection; prototype pollution; upload limits; raw error leaks; unsanitized HTML; open new-tab links without `noopener`; broad SQL grants; open storage policies; public buckets; security definer without search_path; RLS policy gaps |
 
 Every rule is listed in [docs/RULES.md](docs/RULES.md).
 
@@ -87,7 +84,7 @@ It scans code files with these endings: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.
 
 ## Use with the RedTeamer web app
 
-1. Run `npx redteamer audit` in your project folder.
+1. Run `npx --yes github:botsedulearnsuperuser-del/redteamer-cli audit` in your project folder.
 2. Open [redteamer.vercel.app/local-audit](https://redteamer.vercel.app/local-audit).
 3. Drop `redteamer-report.json` on the page or paste the JSON.
 4. Press **Validate and Analyze**. The app validates the file again on the server and saves it to your workspace when you are signed in.
